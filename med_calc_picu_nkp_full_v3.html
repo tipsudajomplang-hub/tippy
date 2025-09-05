@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MED Calc • PICU NKP • Single-file (v3)</title>
+<meta name="color-scheme" content="light dark" />
+<style>
+:root{
+  --bg:#f7f7fb; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --border:#e5e7eb; --danger:#dc2626;
+  --p1:#bfdbfe; --p2:#fbcfe8; --p3:#bbf7d0; --p4:#fde68a; --shadow:0 10px 25px rgba(31,41,55,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#10131a; --card:#0f172a; --ink:#e5e7eb; --muted:#9aa3b2; --border:rgba(255,255,255,.08); --danger:#f87171; --shadow:0 10px 25px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; padding:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,'Noto Sans Thai','Noto Sans',sans-serif;
+  background:
+    radial-gradient(1000px 500px at 0% 0%, var(--p1,.2), transparent 40%),
+    radial-gradient(900px 600px at 100% 10%, var(--p3,.2), transparent 35%),
+    radial-gradient(600px 400px at 50% 100%, var(--p2,.18), transparent 45%),
+    var(--bg);
+  color:var(--ink);
+}
+.header{
+  text-align:center; padding:18px; border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0));
+  position:sticky; top:0; z-index:10; backdrop-filter: blur(8px);
+}
+.header img{height:92px; display:block; margin:0 auto 6px;}
+.header .title{font-weight:900; font-size:22px; letter-spacing:.2px}
+.header .sub{font-size:13px; color:var(--muted)}
+.header .row-top{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap}
+
+.container{max-width:1100px; margin:0 auto; padding:18px; display:grid; gap:16px}
+.card{background:var(--card); border:1px solid var(--border); border-radius:18px; padding:16px; box-shadow:var(--shadow);}
+.section-title{margin:0 0 8px; font-size:18px; font-weight:800; display:flex; align-items:center; gap:10px}
+.section-sub{margin:0 0 12px; color:var(--muted); font-size:13px}
+
+.tabbar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px}
+.tab{padding:9px 12px; border-radius:999px; border:1px solid var(--border); cursor:pointer; color:var(--muted);
+      background:linear-gradient(180deg, rgba(255,255,255,.75), rgba(0,0,0,.02)); user-select:none}
+.tab.active{color:#0f172a; border-color:#a78bfa; box-shadow:0 0 0 3px rgba(167,139,250,.25)}
+@media (prefers-color-scheme: dark){ .tab.active{color:var(--ink)} }
+
+.grid{display:grid; gap:16px}
+@media(min-width:900px){ .grid{grid-template-columns:1.2fr .8fr} }
+
+.row{display:grid; gap:10px}
+@media(min-width:680px){ .row{grid-template-columns:1fr 1fr} }
+.controls{display:grid; gap:10px; margin-top:8px}
+@media(min-width:680px){ .controls{grid-template-columns:1fr 1fr} }
+
+label{font-size:13px; color:var(--muted); margin-bottom:6px; display:block}
+.input{ width:100%; padding:14px; border-radius:14px; border:1px solid var(--border); background:linear-gradient(180deg, rgba(255,255,255,.75), rgba(0,0,0,.02)); color:var(--ink); font-size:16px; }
+select.input{appearance:none}
+.input:focus{outline:none; border-color:#a78bfa; box-shadow:0 0 0 3px rgba(167,139,250,.25)}
+
+.btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:10px 12px; border-radius:14px; border:1px solid var(--border);
+  background:linear-gradient(180deg, rgba(191,219,254,.85), rgba(191,219,254,.5));
+  color:#0f172a; font-weight:800; letter-spacing:.2px; cursor:pointer;
+}
+.btn:active{transform:translateY(1px); opacity:.98}
+
+.result{ margin-top:12px; padding:14px; border-radius:14px; border:1px dashed rgba(148,163,184,.5);
+  background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(0,0,0,.03)); display:grid; gap:10px }
+.result-head{font-weight:900; color:#0f172a; font-size:15px}
+.result-row{display:flex; justify-content:space-between; align-items:center; gap:12px}
+.result-key{color:var(--muted); font-size:14px}
+.result-val{font-weight:900; font-size:18px; letter-spacing:.3px; color:var(--danger)}
+.copy{font-size:12px; border:1px solid var(--border); padding:6px 10px; border-radius:999px; cursor:pointer; color:var(--muted); background:rgba(167,139,250,.15)}
+.copy:active{transform:translateY(1px)}
+
+.warn{ margin-top:10px; padding:10px 12px; border-radius:12px; border:1px solid rgba(234,88,12,.3);
+  color:#ea580c; background:rgba(250,204,21,.15) }
+.small{font-size:12px; color:var(--muted)}
+hr.sep{border:none; border-top:1px dashed var(--border); margin:14px 0}
+
+.pastel-1{background:linear-gradient(180deg, rgba(191,219,254,.55), rgba(191,219,254,.25));}
+.pastel-2{background:linear-gradient(180deg, rgba(251,207,232,.55), rgba(251,207,232,.25));}
+.pastel-3{background:linear-gradient(180deg, rgba(187,247,208,.55), rgba(187,247,208,.25));}
+.pastel-4{background:linear-gradient(180deg, rgba(253,230,138,.55), rgba(253,230,138,.25));}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="row-top">
+    <img id="logo" alt="PICU NKP logo"
+         src='data:image/svg+xml;utf8,
+         <svg xmlns="http://www.w3.org/2000/svg" width="360" height="120" viewBox="0 0 360 120">
+           <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+             <stop stop-color="%23bfdbfe" offset="0"/><stop stop-color="%23fbcfe8" offset="1"/>
+           </linearGradient></defs>
+           <rect x="0" y="0" width="360" height="120" rx="20" fill="url(%23g)"/>
+           <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+             font-family="system-ui, -apple-system, Segoe UI, Roboto, Arial" font-size="36" fill="%230f172a" font-weight="800">PICU NKP</text>
+         </svg>' />
+    <label class="btn" style="font-size:12px">
+      อัปโหลดโลโก้
+      <input type="file" id="logoFile" accept="image/*" style="display:none">
+    </label>
+    <button class="btn" id="saveSingle" style="font-size:12px">บันทึกเป็นไฟล์เดียว</button>
+  </div>
+  <div class="title">MED Calc • PICU NKP</div>
+  <div class="sub">MKDose • MKDay • mcg/kg/min↔mL/hr • mL/hr↔mcg/kg/hr • ยา & สารน้ำ</div>
+</div>
+
+<div class="container">
+  <div class="card pastel-2">
+    <div class="section-title">เลือกเครื่องมือ</div>
+    <div class="section-sub">แตะปุ่มเพื่อสลับหมวด</div>
+    <div class="tabbar" id="tabs"></div>
+  </div>
+
+  <div class="grid" id="panes"></div>
+
+  <p class="small">หมายเหตุ: ใช้เพื่อช่วยคำนวณเบื้องต้น โปรดตรวจสอบความถูกต้องกับแนวทาง/ฉลากยาทุกครั้ง</p>
+</div>
+
+<script>
+// ---------- Utilities ----------
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+const fmt = (n, d=2) => !isFinite(n) ? '-' : (Math.round(n*10**d)/10**d).toLocaleString(undefined,{maximumFractionDigits:d});
+const num = id => { const v = parseFloat($(id).value); return isNaN(v)?null:v; }
+const toConcMcgPerMl = (X, unit, Y) => ((unit==='mg'? X*1000 : X) / Y);
+const copyText = async (text, btn) => { try { await navigator.clipboard.writeText(text); btn.textContent='คัดลอกแล้ว'; setTimeout(()=>btn.textContent='คัดลอก', 1200);} catch(e){ alert('คัดลอกไม่สำเร็จ'); }};
+
+// Logo upload & save single-file
+(function(){
+  const saved = localStorage.getItem('picu_nkp_logo');
+  if(saved){ $('#logo').src = saved; }
+  $('#logoFile').addEventListener('change', async (e)=>{
+    const f = e.target.files[0]; if(!f) return;
+    const b64 = await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(f); });
+    $('#logo').src = b64; localStorage.setItem('picu_nkp_logo', b64);
+  });
+  $('#saveSingle').onclick = ()=>{
+    const html = document.documentElement.outerHTML.replace(/id=["']logo["'][^>]*src=["'][^"']*["']/, (m)=> m.replace(/src=["'][^"']*["']/, `src="${$('#logo').src}"`));
+    const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'med_calc_picu_nkp_singlefile_v3.html'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+  };
+})();
+
+// ---------- Tabs ----------
+const tools = [
+  {key:'mkdose', label:'MKDose (mg/kg/โดส)'},
+  {key:'mkday',  label:'MKDay (mg/kg/day)'},
+  {key:'m2h',    label:'mcg/kg/min → mL/hr'},
+  {key:'h2m',    label:'mL/hr → mcg/kg/min'},
+  {key:'mLtoHr', label:'mL/hr → mcg/kg/hr'},
+  {key:'hrtoMl', label:'mcg/kg/hr → mL/hr'},
+  {key:'rule3',  label:'ยา & สารน้ำ'}
+];
+
+function buildTabs(){
+  const tabbar = $('#tabs');
+  tools.forEach((t,i)=>{
+    const b = document.createElement('button');
+    b.className = 'tab' + (i===0 ? ' active' : '');
+    b.textContent = t.label;
+    b.dataset.key = t.key;
+    b.onclick = ()=>activateTab(t.key);
+    tabbar.appendChild(b);
+  });
+}
+function activateTab(key){
+  $$('.tab').forEach(x=>x.classList.toggle('active', x.dataset.key===key));
+  $$('.pane').forEach(p=>p.style.display = (p.dataset.key===key? 'grid':'none'));
+}
+
+function buildPanes(){
+  const panes = $('#panes');
+  panes.innerHTML = '';
+
+  panes.appendChild(pane_mkdose());
+  panes.appendChild(pane_mkday());
+  panes.appendChild(pane_m2h());
+  panes.appendChild(pane_h2m());
+  panes.appendChild(pane_ml_to_mcgkg_hr());
+  panes.appendChild(pane_mcgkg_hr_to_ml());
+  panes.appendChild(pane_rule3());
+
+  activateTab('mkdose');
+}
+
+// ---------- Reusable concentration inputs (fixed template IDs) ----------
+function concInputs(prefix){
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div class="controls">
+      <div><label>ความเข้มข้นของยา</label><input id="${prefix}_X" class="input" type="number" step="0.0001" placeholder="เช่น 200"></div>
+      <div><label>หน่วยของยา</label><select id="${prefix}_unit" class="input"><option value="mcg">mcg</option><option value="mg">mg</option></select></div>
+      <div><label>ละลายใน (mL)</label><input id="${prefix}_Y" class="input" type="number" step="0.0001" placeholder="เช่น 50"></div>
+    </div>`;
+  return wrap;
+}
+
+// ---------- Shell (fixed template titles) ----------
+function shell(key, title, subtitle, inner, colorClass=''){
+  const wrap = document.createElement('div');
+  wrap.className = 'card pane ' + colorClass;
+  wrap.dataset.key = key;
+  const head = document.createElement('div');
+  head.innerHTML = `<div class="section-title">${title}</div><div class="section-sub">${subtitle||''}</div>`;
+  wrap.appendChild(head);
+  const body = document.createElement('div');
+  body.className = 'row';
+  body.appendChild(inner);
+  wrap.appendChild(body);
+  return wrap;
+}
+
+function resultBox(id){
+  const div=document.createElement('div');
+  div.className='result';
+  div.innerHTML=`<div class="result-head">ผลลัพธ์</div><div id="${id}" aria-live="polite" class="small">— ยังไม่คำนวณ —</div>`;
+  return div;
+}
+
+// ---------- Panes ----------
+function pane_mkday(){
+  const inner=document.createElement('div');
+  inner.innerHTML=`
+    <div class="controls">
+      <div><label>MKDay (mg/kg/day)</label><input id="mkday_val" class="input" type="number" step="0.01" placeholder="เช่น 60"></div>
+      <div><label>น้ำหนัก (kg)</label><input id="mkday_kg" class="input" type="number" step="0.01" placeholder="เช่น 20"></div>
+    </div>
+    <button class="btn" id="mkday_btn">คำนวณ & แบ่งโดส</button>`;
+  const box = resultBox('mkday_out');
+  requestAnimationFrame(()=>{
+    $('#mkday_btn').onclick=()=>{
+      const mkd=num('#mkday_val'), kg=num('#mkday_kg'); const out=$('#mkday_out');
+      if(!mkd||!kg||mkd<=0||kg<=0){ out.innerHTML='<div class="warn">กรุณากรอก MKDay และน้ำหนัก (>0)</div>'; return; }
+      const mgDay=mkd*kg; const freqs=[{label:'q6h',times:4},{label:'q8h',times:3},{label:'q12h',times:2},{label:'q24h',times:1}];
+      let html = `<div class="result-row"><div class="result-key">รวมทั้งวัน</div><div class="result-val">${fmt(mgDay)} mg/day</div></div><hr class="sep">`;
+      freqs.forEach(f=>{ const raw=mgDay/f.times;
+        html+=`<div class="result-row"><div class="result-key">${f.label} • ${f.times} ครั้ง/วัน</div><div class="result-val">${fmt(raw)} mg/โดส</div><button class="copy" data-val="${raw}">คัดลอก</button></div><hr class="sep">`; });
+      out.innerHTML=html; out.parentElement.querySelectorAll('.copy').forEach(b=> b.onclick=()=>copyText(b.dataset.val,b));
+    };
+  });
+  const wrap = shell('mkday','MKDay (mg/kg/day) → แบ่งโดส','คำนวณ mg/day แล้วแบ่ง q6h/q8h/q12h/q24h',inner,'pastel-1');
+  wrap.querySelector('.row').appendChild(box);
+  return wrap;
+}
+
+function pane_mkdose(){
+  const inner=document.createElement('div');
+  inner.innerHTML=`
+    <div class="controls">
+      <div><label>MKDose (mg/kg/โดส)</label><input id="mkdose_val" class="input" type="number" step="0.01" placeholder="เช่น 10"></div>
+      <div><label>น้ำหนัก (kg)</label><input id="mkdose_kg" class="input" type="number" step="0.01" placeholder="เช่น 18"></div>
+      <div><label>ความถี่ครั้ง/วัน <span class="small">ไม่บังคับ</span></label><input id="mkdose_freq" class="input" type="number" step="1" placeholder="เช่น 3 (ถ้ามี)"></div>
+    </div>
+    <button class="btn" id="mkdose_btn">คำนวณขนาดต่อโดส</button>`;
+  const box = resultBox('mkdose_out');
+  requestAnimationFrame(()=>{
+    $('#mkdose_btn').onclick=()=>{
+      const dose=num('#mkdose_val'), kg=num('#mkdose_kg'), freq=num('#mkdose_freq'); const out=$('#mkdose_out');
+      if(!dose||!kg||dose<=0||kg<=0){ out.innerHTML='<div class="warn">กรุณากรอก MKDose และน้ำหนัก (>0)</div>'; return; }
+      const mg_per_dose=dose*kg;
+      let html=`<div class="result-row"><div class="result-key">ขนาดต่อโดส</div><div class="result-val">${fmt(mg_per_dose)} mg/โดส</div><button class="copy" data-val="${mg_per_dose}">คัดลอก</button></div>`;
+      if(freq&&freq>0){ const mg_day=mg_per_dose*freq; html+=`<hr class="sep"><div class="result-row"><div class="result-key">รวมต่อวัน (ถ้าให้ ${freq} ครั้ง/วัน)</div><div class="result-val">${fmt(mg_day)} mg/day</div><button class="copy" data-val="${mg_day}">คัดลอก</button></div>`; }
+      out.innerHTML=html; out.parentElement.querySelectorAll('.copy').forEach(b=> b.onclick=()=>copyText(b.dataset.val,b));
+    };
+  });
+  const wrap = shell('mkdose','MKDose (mg/kg/โดส)','คูณกับน้ำหนักเพื่อได้ mg/โดส และถ้ามีความถี่จะคำนวณ mg/day ให้',inner,'pastel-2');
+  wrap.querySelector('.row').appendChild(box);
+  return wrap;
+}
+
+function pane_m2h(){
+  const inner=document.createElement('div'); inner.appendChild(concInputs('m2h'));
+  inner.innerHTML+=`
+    <div class="controls">
+      <div><label>rate (mcg/kg/min)</label><input id="m2h_rate" class="input" type="number" step="0.0001" placeholder="เช่น 5"></div>
+      <div><label>น้ำหนัก (kg)</label><input id="m2h_kg" class="input" type="number" step="0.01" placeholder="เช่น 70"></div>
+    </div>
+    <button class="btn" id="m2h_btn">คำนวณ mL/hr</button>`;
+  const box = resultBox('m2h_out');
+  requestAnimationFrame(()=>{
+    $('#m2h_btn').onclick=()=>{
+      const rate=num('#m2h_rate'), kg=num('#m2h_kg'), X=num('#m2h_X'), Y=num('#m2h_Y'), unit=$('#m2h_unit').value; const out=$('#m2h_out');
+      if(!rate||!kg||!X||!Y||rate<=0||kg<=0||X<=0||Y<=0){ out.innerHTML='<div class="warn">กรอก rate น้ำหนัก และค่าความเข้มข้น/ตัวทำละลาย (>0)</div>'; return; }
+      const conc=toConcMcgPerMl(X,unit,Y); const mlhr=(rate*kg*60)/conc;
+      out.innerHTML=`<div class="result-row"><div class="result-key">ความเข้มข้น</div><div class="result-val">${fmt(conc)} mcg/mL</div></div>
+        <div class="result-row"><div class="result-key">ผลลัพธ์</div><div class="result-val">${fmt(mlhr)} mL/hr</div><button class="copy" data-val="${mlhr}">คัดลอก</button></div>`;
+      out.parentElement.querySelectorAll('.copy').forEach(b=> b.onclick=()=>copyText(b.dataset.val,b));
+    };
+  });
+  const wrap = shell('m2h','mcg/kg/min → mL/hr','สูตร: (rate × kg × 60) ÷ (mcg/mL)',inner,'pastel-3');
+  wrap.querySelector('.row').appendChild(box);
+  return wrap;
+}
+
+function pane_h2m(){
+  const inner=document.createElement('div'); inner.appendChild(concInputs('h2m'));
+  inner.innerHTML+=`
+    <div class="controls">
+      <div><label>rate (mL/hr)</label><input id="h2m_mlhr" class="input" type="number" step="0.0001" placeholder="เช่น 6"></div>
+      <div><label>น้ำหนัก (kg)</label><input id="h2m_kg" class="input" type="number" step="0.01" placeholder="เช่น 70"></div>
+    </div>
+    <button class="btn" id="h2m_btn">คำนวณ mcg/kg/min</button>`;
+  const box = resultBox('h2m_out');
+  requestAnimationFrame(()=>{
+    $('#h2m_btn').onclick=()=>{
+      const mlhr=num('#h2m_mlhr'), kg=num('#h2m_kg'), X=num('#h2m_X'), Y=num('#h2m_Y'), unit=$('#h2m_unit').value; const out=$('#h2m_out');
+      if(!mlhr||!kg||!X||!Y||mlhr<=0||kg<=0||X<=0||Y<=0){ out.innerHTML='<div class="warn">กรอก rate น้ำหนัก และค่าความเข้มข้น/ตัวทำละลาย (>0)</div>'; return; }
+      const conc=toConcMcgPerMl(X,unit,Y); const rate=(mlhr*conc)/(kg*60);
+      out.innerHTML=`<div class="result-row"><div class="result-key">ความเข้มข้น</div><div class="result-val">${fmt(conc)} mcg/mL</div></div>
+        <div class="result-row"><div class="result-key">ผลลัพธ์</div><div class="result-val">${fmt(rate,4)} mcg/kg/min</div><button class="copy" data-val="${rate}">คัดลอก</button></div>`;
+      out.parentElement.querySelectorAll('.copy').forEach(b=> b.onclick=()=>copyText(b.dataset.val,b));
+    };
+  });
+  const wrap = shell('h2m','mL/hr → mcg/kg/min','สูตร: (rate × mcg/mL) ÷ (kg × 60)',inner,'pastel-4');
+  wrap.querySelector('.row').appendChild(box);
+  return wrap;
+}
+
+function pane_ml_to_mcgkg_hr(){
+  const inner=document.createElement('div'); inner.appendChild(concInputs('mh'));
+  inner.innerHTML+=`
+    <div class="controls">
+      <div><label>rate (mL/hr)</label><input id="mh_mlhr" class="input" type="number" step="0.0001" placeholder="เช่น 6"></div>
+      <div><label>น้ำหนัก (kg)</label><input id="mh_kg" class="input" type="number" step="0.01" placeholder="เช่น 70"></div>
+    </div>
+    <button class="btn" id="mh_btn">คำนวณ mcg/kg/hr</button>`;
+  const box=resultBox('mh_out');
+  requestAnimationFrame(()=>{
+    $('#mh_btn').onclick=()=>{
+      const mlhr=num('#mh_mlhr'), kg=num('#mh_kg'), X=num('#mh_X'), Y=num('#mh_Y'), unit=$('#mh_unit').value; const out=$('#mh_out');
+      if(!mlhr||!kg||!X||!Y||mlhr<=0||kg<=0||X<=0||Y<=0){ out.innerHTML='<div class="warn">กรอก rate น้ำหนัก และค่าความเข้มข้น/ตัวทำละลาย (>0)</div>'; return; }
+      const conc=toConcMcgPerMl(X,unit,Y); const rate=(mlhr*conc)/kg;
+      out.innerHTML=`<div class="result-row"><div class="result-key">ความเข้มข้น</div><div class="result-val">${fmt(conc)} mcg/mL</div></div>
+        <div class="result-row"><div class="result-key">ผลลัพธ์</div><div class="result-val">${fmt(rate,3)} mcg/kg/hr</div><button class="copy" data-val="${rate}">คัดลอก</button></div>`;
+      out.parentElement.querySelectorAll('.copy').forEach(b=> b.onclick=()=>copyText(b.dataset.val,b));
+    };
+  });
+  const wrap = shell('mLtoHr','mL/hr → mcg/kg/hr','สูตร: (rate × mcg/mL) ÷ kg',inner,'pastel-1');
+  wrap.querySelector('.row').appendChild(box);
+  return wrap;
+}
+
+function pane_mcgkg_hr_to_ml(){
+  const inner=document.createElement('div'); inner.appendChild(concInputs('hm'));
+  inner.innerHTML+=`
+    <div class="controls">
+      <div><label>rate (mcg/kg/hr)</label><input id="hm_rate" class="input" type="number" step="0.0001" placeholder="เช่น 300"></div>
+      <div><label>น้ำหนัก (kg)</label><input id="hm_kg" class="input" type="number" step="0.01" placeholder="เช่น 70"></div>
+    </div>
+    <button class="btn" id="hm_btn">คำนวณ mL/hr</button>`;
+  const box=resultBox('hm_out');
+  requestAnimationFrame(()=>{
+    $('#hm_btn').onclick=()=>{
+      const rate=num('#hm_rate'), kg=num('#hm_kg'), X=num('#hm_X'), Y=num('#hm_Y'), unit=$('#hm_unit').value; const out=$('#hm_out');
+      if(!rate||!kg||!X||!Y||rate<=0||kg<=0||X<=0||Y<=0){ out.innerHTML='<div class="warn">กรอก rate น้ำหนัก และค่าความเข้มข้น/ตัวทำละลาย (>0)</div>'; return; }
+      const conc=toConcMcgPerMl(X,unit,Y); const mlhr=(rate*kg)/conc;
+      out.innerHTML=`<div class="result-row"><div class="result-key">ความเข้มข้น</div><div class="result-val">${fmt(conc)} mcg/mL</div></div>
+        <div class="result-row"><div class="result-key">ผลลัพธ์</div><div class="result-val">${fmt(mlhr)} mL/hr</div><button class="copy" data-val="${mlhr}">คัดลอก</button></div>`;
+      out.parentElement.querySelectorAll('.copy').forEach(b=> b.onclick=()=>copyText(b.dataset.val,b));
+    };
+  });
+  const wrap = shell('hrtoMl','mcg/kg/hr → mL/hr','สูตร: (rate × kg) ÷ (mcg/mL)',inner,'pastel-3');
+  wrap.querySelector('.row').appendChild(box);
+  return wrap;
+}
+
+function pane_rule3(){
+  const inner=document.createElement('div'); inner.appendChild(concInputs('r3'));
+  inner.innerHTML+=`
+    <div class="controls">
+      <div><label>ขนาดยาที่ต้องการ (mg)</label><input id="r3_dose" class="input" type="number" step="0.0001" placeholder="เช่น 125"></div>
+    </div>
+    <button class="btn" id="r3_btn">คำนวณปริมาตรยา</button>`;
+  const box=resultBox('r3_out');
+  requestAnimationFrame(()=>{
+    $('#r3_btn').onclick=()=>{
+      const dose=num('#r3_dose'), X=num('#r3_X'), Y=num('#r3_Y'); const out=$('#r3_out');
+      if(!dose||!X||!Y||dose<=0||X<=0||Y<=0){ out.innerHTML='<div class="warn">กรอกขนาดยาและสต็อก/ตัวทำละลาย (>0)</div>'; return; }
+      const V=(dose*Y)/X;
+      out.innerHTML = `<div class="result-row"><div class="result-key">ความเข้มข้นสต็อก</div><div class="result-val">${fmt(X/Y,3)} mg/mL</div></div>
+        <div class="result-row"><div class="result-key">ปริมาตรยาที่ต้องดูด</div><div class="result-val">${fmt(V,2)} mL</div><button class="copy" data-val="${V}">คัดลอก</button></div>`;
+      out.parentElement.querySelectorAll('.copy').forEach(b=> b.onclick=()=>copyText(b.dataset.val,b));
+    };
+  });
+  const wrap = shell('rule3','ยา & สารน้ำ','คำนวณ mL ยาที่ต้องดูดจากความเข้มข้น/ขนาด vial และตัวทำละลาย',inner,'pastel-4');
+  wrap.querySelector('.row').appendChild(box);
+  return wrap;
+}
+
+// Init
+buildTabs();
+buildPanes();
+</script>
+</body>
+</html>
